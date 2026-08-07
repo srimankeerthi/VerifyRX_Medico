@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { verifyMedicineOnChain } from "../_shared/algo.ts";
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { shortHash } from "../_shared/hash.ts";
 import { checkScanRateLimit } from "../_shared/rateLimit.ts";
@@ -144,6 +145,7 @@ Deno.serve(async (req) => {
 
     if (medErr || !inserted?.id) return jsonResponse({ error: "Failed to save medicine." }, 500);
     const medId = inserted.id as string;
+    const blockchain = await verifyMedicineOnChain();
 
     await admin.from("scan_logs").insert({
       user_id: userId,
@@ -163,6 +165,7 @@ Deno.serve(async (req) => {
 
     return jsonResponse({
       id: medId,
+      blockchain,
       qr_type: qrType,
       source_type: sourceType,
       source_url: sourceUrl,
