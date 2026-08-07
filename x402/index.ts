@@ -30,7 +30,7 @@ import { bazaarResourceServerExtension } from '@x402-avm/extensions';
 import { handleMedicineVerification } from './medicine-verification';
 
 // Import endpoint configuration
-import createPaymentConfig, { EndpointConfig } from './endpoints.config';
+import createPaymentConfig, { EndpointConfig, ALGORAND_TESTNET_CAIP2_FULL } from './endpoints.config';
 
 
 // Load environment variables
@@ -54,7 +54,7 @@ if (!avmAddress || !facilitatorUrl) {
 }
 
 console.log('\n' + '═'.repeat(60));
-console.log('x402 HACKATHON STARTER KIT');
+console.log('VerifyRX x402 Resource Server (Algorand TestNet)');
 console.log('═'.repeat(60));
 console.log('Configuration:');
 console.log(`  Receiver Address: ${avmAddress}`);
@@ -65,6 +65,7 @@ console.log('═'.repeat(60) + '\n');
 // Initialize x402 Resource Server
 const facilitatorClient = new HTTPFacilitatorClient({ url: facilitatorUrl });
 const x402Server = new x402ResourceServer(facilitatorClient)
+  .register(ALGORAND_TESTNET_CAIP2_FULL, new ExactAvmScheme())
   .register(ALGORAND_TESTNET_CAIP2, new ExactAvmScheme())
   .registerExtension(bazaarResourceServerExtension as unknown as ResourceServerExtension);
 
@@ -186,7 +187,9 @@ app.post(
 app.get('/health', (c) => {
   return c.json({
     status: 'ok',
-    service: 'x402-hackathon-starter',
+    service: 'verifyrx-x402',
+    protocol: 'x402',
+    network: 'Algorand TestNet',
     uptime: process.uptime(),
   });
 });
@@ -197,12 +200,13 @@ app.get('/health', (c) => {
  */
 app.get('/info', (c) => {
   return c.json({
-    service: 'x402-hackathon-starter',
+    service: 'verifyrx-x402',
     version: '1.0.0',
+    protocol: 'x402',
     network: 'Algorand TestNet',
     receiver: avmAddress,
     endpoints: Object.keys(paymentConfig),
-    documentation: 'See README.md in project root',
+    documentation: 'See DEPLOY.md — POST /medicine-verify requires USDC payment',
   });
 });
 
@@ -246,9 +250,10 @@ serve({ fetch: app.fetch, port }, () => {
   console.log('\n📚 QUICK COMMANDS:\n');
   console.log('Test health endpoint (no payment):');
   console.log(`  curl http://localhost:${port}/health\n`);
-  console.log('Test payment endpoint (will request payment):');
-  console.log(`  curl http://localhost:${port}/weather\n`);
-  console.log('See handlers/ directory for examples');
-  console.log('See endpoints.config.ts to add new endpoints');
+  console.log('Test payment endpoint (expects HTTP 402 without payment):');
+  console.log(
+    `  curl -i -X POST http://localhost:${port}/medicine-verify -H 'Content-Type: application/json' -d '{"name":"Paracetamol"}'\n`
+  );
+  console.log('Paid path: POST Express /api/x402/medicine-verify (server-side payer)');
   console.log('\n' + '═'.repeat(60) + '\n');
 });

@@ -20,6 +20,7 @@ import {
 import { useMemo, useState } from "react";
 import { useI18n } from "@/contexts/I18nContext";
 import { AiRiskAnalysisCard } from "@/components/AiRiskAnalysisCard";
+import { X402BlockchainVerifyCard } from "@/components/X402BlockchainVerifyCard";
 
 type Props = {
   result: ScanResponse | null;
@@ -251,6 +252,37 @@ export function VerificationDashboard({
         batchNo={catalogRow?.batch_no || result.canonical_fields?.batch_no || result.key_values?.batch_no || result.structured?.medicineInformation?.batchNumber || "Unknown"}
         scannedQrRaw={scannedQrRaw}
         suspiciousReasons={result.suspicious_reasons || []}
+      />
+
+      <X402BlockchainVerifyCard
+        result={result}
+        scannedQrRaw={scannedQrRaw}
+        medicineName={
+          result.medicine_name ||
+          catalogRow?.medicine_name ||
+          result.structured?.medicineInformation?.properAndGenericDrugName ||
+          "Unknown"
+        }
+        manufacturer={
+          result.canonical_fields?.manufacturer ||
+          result.key_values?.manufacturer ||
+          result.structured?.manufacturerDetails?.manufacturerNameAndAddress ||
+          "Unknown"
+        }
+        batchNo={
+          catalogRow?.batch_no ||
+          result.canonical_fields?.batch_number ||
+          result.key_values?.batch ||
+          result.structured?.medicineInformation?.batchNumber ||
+          "Unknown"
+        }
+        expiryDate={
+          catalogRow?.expiry_date ||
+          result.canonical_fields?.expiry_date ||
+          result.key_values?.expiry ||
+          result.structured?.medicineInformation?.expiryDate ||
+          "Unknown"
+        }
       />
 
 

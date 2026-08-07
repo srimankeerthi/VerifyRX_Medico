@@ -114,54 +114,54 @@ Deno.serve(async (req) => {
       canonical.medicine_name ||
       (qrType === "medicine_id" ? `Medicine ID ${qrText}` : "") ||
       "Unknown medicine";
-    const composition = canonical.ingredients || "Unknown";
-    const warnings = canonical.warnings ? [canonical.warnings] : [];
+
+    // Live DB uses a supply-chain medicines shape; prefer compatible columns, then fall back.
+    let medId = crypto.randomUUID();
+    const compatibleInsert = {
+      medicine_name: medicineName.slice(0, 500),
+      manufacturer_name: canonical.manufacturer || null,
+      barcode: qrType === "medicine_id" ? qrText : null,
+      brand_name: medicineName.slice(0, 500),
+      name: medicineName.slice(0, 500),
+      qr_type: qrType,
+      source_url: sourceUrl,
+      source_type: sourceType,
+      authenticity_status: verificationStatus,
+      confidence_score: confidenceScore,
+      dynamic_data: extractionFlat,
+      canonical_fields: canonical,
+      batch_no: canonical.batch_number || null,
+      expiry_date: canonical.expiry_date || null,
+    };
 
     const { data: inserted, error: medErr } = await admin
       .from("medicines")
-      .insert({
-        barcode: qrType === "medicine_id" ? qrText : null,
-        image_hash: imageHash,
-        name: medicineName.slice(0, 500),
-        composition: composition.slice(0, 2000),
-        usage: [],
-        side_effects: [],
-        warnings,
-        risk_level: riskLevel,
-        dosage_guidance: "",
-        disclaimer: "Always verify medicine from trusted source.",
-        openfda_raw: fetched as Record<string, unknown>,
-        scrape_raw: JSON.stringify(extractionFlat).slice(0, 8000),
-        qr_type: qrType,
-        source_url: sourceUrl,
-        source_type: sourceType,
-        authenticity_status: verificationStatus,
-        confidence_score: confidenceScore,
-        dynamic_data: extractionFlat,
-        canonical_fields: canonical,
-      })
+      .insert(compatibleInsert)
       .select("id")
       .single();
 
-    if (medErr || !inserted?.id) return jsonResponse({ error: "Failed to save medicine." }, 500);
-    const medId = inserted.id as string;
-    const blockchain = await verifyMedicineOnChain();
+    if (!medErr && inserted?.id) {
+      medId = inserted.id as string;
+      await admin.from("scan_logs").insert({
+        user_id: userId,
+        qr_raw: qrText || null,
+        qr_type: qrType,
+        source_url: sourceUrl,
+        metadata: extractionFlat,
+        medicine_id: medId,
+      });
+      await admin.from("qr_verifications").insert({
+        medicine_id: medId,
+        status: verificationStatus,
+        confidence_score: confidenceScore,
+        suspicious_reasons: suspiciousReasons,
+        raw_payload: { qr_text: qrText, fetched, flat: extractionFlat },
+      });
+    } else {
+      console.error("medicines insert skipped:", medErr?.message || medErr);
+    }
 
-    await admin.from("scan_logs").insert({
-      user_id: userId,
-      qr_raw: qrText || null,
-      qr_type: qrType,
-      source_url: sourceUrl,
-      metadata: extractionFlat,
-      medicine_id: medId,
-    });
-    await admin.from("qr_verifications").insert({
-      medicine_id: medId,
-      status: verificationStatus,
-      confidence_score: confidenceScore,
-      suspicious_reasons: suspiciousReasons,
-      raw_payload: { qr_text: qrText, fetched, flat: extractionFlat },
-    });
+    const blockchain = await verifyMedicineOnChain();
 
     return jsonResponse({
       id: medId,

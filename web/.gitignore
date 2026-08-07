@@ -1,2 +1,4 @@
-node_modules
-
+# Local overrides — do not commit
+.env
+.env.local
+.env.*.local
