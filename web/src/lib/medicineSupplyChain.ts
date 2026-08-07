@@ -59,7 +59,10 @@ export function formatDisplayDate(raw: string | null | undefined): string {
   }).format(parsed);
 }
 
-export function formatClockFromParts(_dateStr: string | null, timeStr: string | null): string {
+export function formatClockFromParts(
+  _dateStr: string | null | undefined,
+  timeStr: string | null | undefined
+): string {
   if (!timeStr?.trim()) return "—";
   return normalizeTimeFragment(timeStr);
 }

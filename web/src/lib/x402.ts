@@ -34,6 +34,8 @@ export type PremiumVerifyResponse = {
   timestamp?: string;
   error?: string;
   hint?: string;
+  /** True when X402_DEMO_MODE settled without on-chain USDC. */
+  demoMode?: boolean;
 };
 
 function proxyUrl(): string {

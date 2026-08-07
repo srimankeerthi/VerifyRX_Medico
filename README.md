@@ -43,3 +43,11 @@ Full guide: [DEPLOY.md](./DEPLOY.md)
 - **Backend:** Supabase Postgres + Edge Functions
 - **API:** Express SMS + x402 payment proxy (`server/`)
 - **x402:** Hono resource server on Algorand TestNet (`x402/`)
+- **Supply chain:** `/supply-chain` tracker (live `medicines` rows by `medicine_id`, or demo pack) + post-scan timeline panel
+
+### Supply Chain
+
+- Nav: **Supply Chain** → `/supply-chain`
+- Live data: `/supply-chain?medicineId=<id>` reads Manufacturer / Distributor / Pharmacy from `public.medicines`
+- After a barcode scan, use **Open Supply Chain Tracker** on the results page
+- Premium verify on that page uses the x402 proxy (`VITE_X402_PROXY_URL`)

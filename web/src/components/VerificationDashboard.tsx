@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useI18n } from "@/contexts/I18nContext";
 import { AiRiskAnalysisCard } from "@/components/AiRiskAnalysisCard";
 import { X402BlockchainVerifyCard } from "@/components/X402BlockchainVerifyCard";
@@ -242,6 +243,21 @@ export function VerificationDashboard({
 
       {showBarcodeSupplyChain && (
         <SupplyChainTimelinePanel medicineId={medicineIdForTimeline} />
+      )}
+
+      {showBarcodeSupplyChain && medicineIdForTimeline?.trim() && (
+        <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-950 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-100">
+          <p className="font-semibold">Full blockchain supply chain</p>
+          <p className="mt-1 text-xs opacity-80">
+            Open the Algorand custody tracker for Manufacturer → Distributor → Pharmacy → Consumer.
+          </p>
+          <Link
+            to={`/supply-chain?medicineId=${encodeURIComponent(medicineIdForTimeline.trim())}`}
+            className="mt-2 inline-flex rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+          >
+            Open Supply Chain Tracker
+          </Link>
+        </div>
       )}
 
       {/* NEW: AI Risk Analysis Card */}

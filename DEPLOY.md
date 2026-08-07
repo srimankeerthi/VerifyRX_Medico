@@ -4,13 +4,13 @@
 
 | Piece | Path | Role |
 |--------|------|------|
-| Web app | `web/` | React + Vite UI (scan, compare, chat, auth, x402 premium verify) |
+| Web app | `web/` | React + Vite UI (scan, compare, chat, auth, supply chain, x402 premium verify) |
 | Supabase DB | `supabase/migrations/` | Postgres schema + RLS |
 | Edge Functions | `supabase/functions/` | `qr-intel`, `medicine`, `scan`, `compare`, `chat`, `risk-analysis`, `sms-bridge` |
 | API server | `server/` | Twilio `POST /sms` + x402 payer proxy `POST /api/x402/medicine-verify` |
 | x402 resource server | `x402/` | Algorand TestNet HTTP 402 endpoint `POST /medicine-verify` ($0.02 USDC) |
 
-The live scan flow uses **client verification + `qr-intel`**. Compare hits OpenFDA from the browser. Chat uses Groq (edge + browser fallback). **Premium Blockchain Verify** uses **x402 on Algorand TestNet**.
+The live scan flow uses **client verification + `qr-intel`**. Compare hits OpenFDA from the browser. Chat uses Groq (edge + browser fallback). **Premium Blockchain Verify** uses **x402 on Algorand TestNet**. **Supply Chain Tracker** (`/supply-chain`) shows Manufacturer → Distributor → Pharmacy → Consumer (live `medicines` by `medicine_id`, or demo data).
 
 ---
 

@@ -7,6 +7,7 @@ import {
   Scan,
   GitCompare,
   Bot,
+  Link as LinkIcon,
   Shield,
   Menu,
   X,
@@ -28,6 +29,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { path: "/scan", label: t("scanMedicine") || "Scan Medicine", icon: Scan },
     { path: "/compare", label: t("compare") || "Compare", icon: GitCompare },
     { path: "/chat", label: t("chat") || "Assistant", icon: Bot },
+    { path: "/supply-chain", label: "Supply Chain", icon: LinkIcon },
   ];
 
   const currentPath = location.pathname;
