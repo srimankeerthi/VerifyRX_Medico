@@ -9,6 +9,8 @@ import { Link, useParams } from "react-router-dom";
 import { useI18n } from "@/contexts/I18nContext";
 import { useSpeech } from "@/hooks/useSpeech";
 import { AiRiskAnalysisCard } from "@/components/AiRiskAnalysisCard";
+import { verifyMedicine } from "@/services/algorand";
+import type { BlockchainVerificationResult } from "@/types/api";
 
 export function ResultsPage() {
   const { id } = useParams<{ id: string }>();
@@ -18,6 +20,7 @@ export function ResultsPage() {
   const [data, setData] = useState<MedicineRecord | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  const [blockchain, setBlockchain] = useState<BlockchainVerificationResult | null>(null);
   const fetchGenRef = useRef(0);
 
   useEffect(() => {
@@ -25,6 +28,7 @@ export function ResultsPage() {
     const gen = ++fetchGenRef.current;
     setData(null);
     setErr(null);
+    setBlockchain(null);
 
     void (async () => {
       try {
@@ -37,6 +41,12 @@ export function ResultsPage() {
             ? (decision.next as MedicineRecord)
             : prev;
         });
+        try {
+          const proof = await verifyMedicine(id);
+          if (fetchGenRef.current === gen) setBlockchain(proof);
+        } catch {
+          // Existing medicine results remain available when blockchain is unavailable.
+        }
       } catch (e) {
         if (fetchGenRef.current !== gen) return;
         setErr(e instanceof Error ? e.message : "Data not found");
@@ -121,6 +131,32 @@ export function ResultsPage() {
       </div>
       {saveMsg && (
         <p className="mt-2 text-center text-xs text-slate-600">{saveMsg}</p>
+      )}
+
+      {blockchain && (
+        <section className="mt-6 rounded-3xl border border-slate-100 bg-white p-5 shadow-card">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xs font-bold uppercase text-brand-700">Blockchain verification</h2>
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${blockchain.verified ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
+              {blockchain.status}
+            </span>
+          </div>
+          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+            <div><dt className="text-xs text-slate-500">Current owner</dt><dd className="font-semibold text-slate-800">{blockchain.currentOwner || "—"}</dd></div>
+            <div><dt className="text-xs text-slate-500">Verification time</dt><dd className="font-semibold text-slate-800">{new Date(blockchain.verificationTime).toLocaleString()}</dd></div>
+            <div className="sm:col-span-2"><dt className="text-xs text-slate-500">Transaction ID</dt><dd className="break-all font-mono text-xs text-slate-800">{blockchain.transactionId || "—"}</dd></div>
+          </dl>
+          {blockchain.history.length > 0 && (
+            <ol className="mt-5 space-y-3 border-l-2 border-brand-200 pl-4">
+              {blockchain.history.map((event) => (
+                <li key={`${event.transaction_id}-${event.event_type}`} className="text-sm">
+                  <p className="font-semibold text-slate-800">{event.role || event.event_type}</p>
+                  <p className="text-xs text-slate-500">{event.previous_owner || "Origin"} → {event.new_owner || "—"} · {new Date(event.occurred_at).toLocaleString()}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
       )}
 
       <div className="mt-8 space-y-4">

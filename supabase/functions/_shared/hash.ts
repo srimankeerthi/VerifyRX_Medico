@@ -6,3 +6,19 @@ export async function shortHash(input: string): Promise<string> {
     .join("")
     .slice(0, 32);
 }
+
+export async function medicineHash(
+  medicineId: string,
+  manufacturer: string,
+  batchNumber: string,
+  expiryDate: string,
+): Promise<string> {
+  const canonical = [medicineId, manufacturer, batchNumber, expiryDate]
+    .map((value) => value.trim())
+    .join("|");
+  const data = new TextEncoder().encode(canonical);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}

@@ -243,6 +243,24 @@ export function VerificationDashboard({
         <SupplyChainTimelinePanel medicineId={medicineIdForTimeline} />
       )}
 
+      {result.blockchain_verification && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+              Blockchain status
+            </h3>
+            <span className={result.blockchain_verification.verified ? "rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700" : "rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700"}>
+              {result.blockchain_verification.status}
+            </span>
+          </div>
+          <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+            <div><dt className="text-xs text-slate-500">Current owner</dt><dd className="font-semibold text-slate-800 dark:text-slate-100">{result.blockchain_verification.currentOwner || "—"}</dd></div>
+            <div><dt className="text-xs text-slate-500">Round</dt><dd className="font-semibold text-slate-800 dark:text-slate-100">{result.blockchain_verification.round || "—"}</dd></div>
+            <div><dt className="text-xs text-slate-500">Transaction ID</dt><dd className="break-all font-mono text-[11px] text-slate-800 dark:text-slate-100">{result.blockchain_verification.transactionId || "—"}</dd></div>
+          </dl>
+        </section>
+      )}
+
       {/* NEW: AI Risk Analysis Card */}
       <AiRiskAnalysisCard
         medicineName={result.medicine_name || catalogRow?.medicine_name || result.structured?.medicineInformation?.properAndGenericDrugName || "Unknown"}

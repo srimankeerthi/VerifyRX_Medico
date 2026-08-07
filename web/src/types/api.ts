@@ -13,6 +13,21 @@ export type ScanRequest = {
 
 export type ScanResponse = {
   id: string;
+  blockchain?: {
+    connected: boolean;
+    network: string;
+    lastRound?: number;
+    error?: string;
+  };
+  blockchain_verification?: {
+    verified: boolean;
+    status: "Blockchain Verified" | "Possible Tampering Detected";
+    currentOwner: string | null;
+    transactionId: string | null;
+    round: number;
+    verificationTime: string;
+    error?: string;
+  };
   qr_type: "url" | "json" | "medicine_id" | "gs1" | "text";
   source_type: "direct" | "api" | "html" | "xml";
   source_url: string | null;
@@ -46,6 +61,35 @@ export type ScanResponse = {
     };
   };
   risk_level: RiskLevel;
+};
+
+export type BlockchainTransaction = {
+  transactionId: string;
+  round: number;
+  timestamp: string;
+};
+
+export type BlockchainHistoryEvent = {
+  event_type: "registration" | "transfer" | "verification";
+  previous_owner: string | null;
+  new_owner: string | null;
+  role: string | null;
+  transaction_id: string;
+  round: number;
+  occurred_at: string;
+};
+
+export type BlockchainVerificationResult = {
+  verified: boolean;
+  status: "Blockchain Verified" | "Possible Tampering Detected";
+  medicineId: string;
+  hash: string;
+  currentOwner: string | null;
+  transactionId: string | null;
+  round: number;
+  verificationTime: string;
+  history: BlockchainHistoryEvent[];
+  error?: string;
 };
 
 export type CompareRequest = {
