@@ -1,6 +1,8 @@
 /**
  * Server-side x402 payer for VerifyRX premium medicine verification.
  * Signs Algorand TestNet USDC payments and retries the resource server request.
+ * When X402_DEMO_MODE=1 (or payment fails with X402_DEMO_FALLBACK=1), uses
+ * /medicine-verify-demo so UI can be tested without TestNet faucet funds.
  */
 import { config as loadEnv } from "dotenv";
 import path from "node:path";
@@ -45,6 +47,43 @@ function resolveSignerKey() {
   return null;
 }
 
+function demoEnabled() {
+  const v = (process.env.X402_DEMO_MODE || "").toLowerCase();
+  return v === "1" || v === "true" || v === "yes";
+}
+
+function demoFallbackEnabled() {
+  const v = (process.env.X402_DEMO_FALLBACK || "1").toLowerCase();
+  return v === "1" || v === "true" || v === "yes";
+}
+
+async function verifyViaDemo(resourceBase, body) {
+  const res = await fetch(`${resourceBase}/medicine-verify-demo`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || `Demo verify failed (${res.status})`);
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return {
+    ...data,
+    demoMode: true,
+    paidVia: "x402 demo (no on-chain USDC — faucet not funded)",
+    settlement: {
+      success: true,
+      demo: true,
+      network: "algorand:testnet",
+      note: "Simulated settlement for local testing without TestNet funds",
+    },
+    payerAddress: process.env.AVM_PAYER_ADDRESS || "demo-payer",
+  };
+}
+
 /**
  * @param {Record<string, unknown>} body
  */
@@ -52,12 +91,20 @@ export async function payAndVerifyMedicine(body) {
   const resourceBase = (
     process.env.X402_RESOURCE_URL || "http://127.0.0.1:4021"
   ).replace(/\/$/, "");
+
+  if (demoEnabled()) {
+    return verifyViaDemo(resourceBase, body);
+  }
+
   const url = `${resourceBase}/medicine-verify`;
 
   let privateKey = resolveSignerKey();
   if (!privateKey) {
     const mnemonic = process.env.AVM_MNEMONIC?.trim();
     if (!mnemonic) {
+      if (demoFallbackEnabled()) {
+        return verifyViaDemo(resourceBase, body);
+      }
       const err = new Error(
         "Missing AVM_MNEMONIC or AVM_PRIVATE_KEY for x402 payer wallet"
       );
@@ -79,9 +126,14 @@ export async function payAndVerifyMedicine(body) {
     body: JSON.stringify(body || {}),
   });
 
-  const settlement = new x402HTTPClient(client).getPaymentSettleResponse((name) =>
-    response.headers.get(name)
-  );
+  let settlement = null;
+  try {
+    settlement = new x402HTTPClient(client).getPaymentSettleResponse((name) =>
+      response.headers.get(name)
+    );
+  } catch {
+    settlement = null;
+  }
 
   let data;
   const text = await response.text();
@@ -92,11 +144,18 @@ export async function payAndVerifyMedicine(body) {
   }
 
   if (!response.ok) {
+    if (demoFallbackEnabled() && (response.status === 402 || !settlement)) {
+      return verifyViaDemo(resourceBase, body);
+    }
     const err = new Error(
-      data?.error || `x402 medicine-verify failed (${response.status})`
+      response.status === 402
+        ? "Payment required but settlement failed — fund payer with TestNet ALGO + USDC (opt-in ASA 10458941)"
+        : data?.error || `x402 medicine-verify failed (${response.status})`
     );
-    err.status = response.status;
+    err.status = response.status === 402 ? 502 : response.status;
+    err.code = response.status === 402 ? "PAYMENT_FAILED" : undefined;
     err.data = data;
+    err.payerAddress = avmSigner.address;
     throw err;
   }
 

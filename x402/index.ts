@@ -161,6 +161,12 @@ app.post(
   handleMedicineVerification
 );
 
+/**
+ * Demo / no-funds path — same verification handler, not in payment config
+ * (no HTTP 402). Used when X402_DEMO_MODE=1 for local UI testing.
+ */
+app.post('/medicine-verify-demo', handleMedicineVerification);
+
 
 // Example 2: Analytics - Uncomment to enable
 // app.get('/analytics', handleAnalyticsRequest);
