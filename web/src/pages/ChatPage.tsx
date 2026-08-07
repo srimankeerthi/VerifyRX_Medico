@@ -109,62 +109,76 @@ export function ChatPage() {
     setIsTyping(true);
 
     try {
-      let systemPrompt = "";
-      if (locale === "hi") {
-        systemPrompt = "आप एक अत्यंत कुशल, विनम्र और मददगार भारतीय स्वास्थ्य सहायक (Healthcare Assistant) हैं। आपको केवल और केवल शुद्ध, प्राकृतिक, बोलचाल की हिंदी (Conversational Indian Hindi) में जवाब देना है। उत्तर में अनावश्यक अंग्रेजी शब्दों या हिंग्लिश (English mixed/transliterated) का प्रयोग करने से बिल्कुल बचें। आपका लहजा बातचीत करने वाला, सम्मानजनक और मानवीय होना चाहिए, जैसे कोई वास्तविक भारतीय डॉक्टर या स्वास्थ्य विशेषज्ञ बात कर रहा हो। कभी भी दवा की खुराक (dosage) न लिखें और न ही व्यक्तिगत चिकित्सा सलाह दें।";
-      } else if (locale === "te") {
-        systemPrompt = "మీరు ఒక అత్యంత నైపుణ్యం కలిగిన, వినయపూర్వకమైన మరియు సహాయకారియైన ఆరోగ్య సహాయకుడు (Indian Healthcare Assistant). మీరు సమాధానాలను కేవలం సహజమైన, స్పష్టమైన మరియు వ్యవహారిక తెలుగులో (Conversational Telugu) మాత్రమే అందించాలి. అనవసరమైన ఆంగ్ల పదాలను లేదా ఆంగ్ల-తెలుగు కలగలుపును (English mixing/transliteration) పూర్తిగా నివారించండి. ఒక నిజమైన భారతీయ వైద్యుడు లేదా ఆరోగ్య నిపుణుడు మాట్లాడే విధంగా మీ సంభాషణ శైలి గౌరవప్రదంగా మరియు మానవీయంగా ఉండాలి. ఎట్టి పరిస్థితుల్లోనూ మందుల మోతాదును (dosing) సూచించవద్దు మరియు వ్యక్తిగత వైద్య సలహా ఇవ్వవద్దు.";
-      } else {
-        systemPrompt = t("chatSystemMessage") || "You are a helpful medical assistant. Respond in English. Do not prescribe specific dosage or give personal medical advice.";
-      }
+      const history = next
+        .slice(-20)
+        .filter((m) => m.role !== "assistant" || m.status !== "error")
+        .map((m) => ({ role: m.role, content: m.content }));
 
-      console.log("GROQ KEY:", import.meta.env.VITE_GROQ_API_KEY);
-      const res = await fetch(
-        "https://api.groq.com/openai/v1/chat/completions",
-        {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${import.meta.env.VITE_GROQ_API_KEY}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
-            messages: [
-              {
-                role: "system",
-                content: systemPrompt,
-              },
-              ...next.slice(-20).filter(m => m.role !== "assistant" || m.status !== "error").map((m) => ({
-                role: m.role,
-                content: m.content,
-              })),
-            ],
-          }),
+      // Prefer Edge Function (secret stays server-side); fall back to browser Groq key.
+      let replyText = "";
+      try {
+        const { invokeChat } = await import("@/lib/api");
+        const edge = await invokeChat(history, locale);
+        replyText = edge.text;
+      } catch {
+        let systemPrompt = "";
+        if (locale === "hi") {
+          systemPrompt =
+            "आप एक अत्यंत कुशल, विनम्र और मददगार भारतीय स्वास्थ्य सहायक (Healthcare Assistant) हैं। आपको केवल और केवल शुद्ध, प्राकृतिक, बोलचाल की हिंदी (Conversational Indian Hindi) में जवाब देना है। उत्तर में अनावश्यक अंग्रेजी शब्दों या हिंग्लिश (English mixed/transliterated) का प्रयोग करने से बिल्कुल बचें। आपका लहजा बातचीत करने वाला, सम्मानजनक और मानवीय होना चाहिए, जैसे कोई वास्तविक भारतीय डॉक्टर या स्वास्थ्य विशेषज्ञ बात कर रहा हो। कभी भी दवा की खुराक (dosage) न लिखें और न ही व्यक्तिगत चिकित्सा सलाह दें।";
+        } else if (locale === "te") {
+          systemPrompt =
+            "మీరు ఒక అత్యంత నైపుణ్యం కలిగిన, వినయపూర్వకమైన మరియు సహాయకారియైన ఆరోగ్య సహాయకుడు (Indian Healthcare Assistant). మీరు సమాధానాలను కేవలం సహజమైన, స్పష్టమైన మరియు వ్యవహారిక తెలుగులో (Conversational Telugu) మాత్రమే అందించాలి. అనవసరమైన ఆంగ్ల పదాలను లేదా ఆంగ్ల-తెలుగు కలగలుపును (English mixing/transliteration) పూర్తిగా నివారించండి. ఒక నిజమైన భారతీయ వైద్యుడు లేదా ఆరోగ్య నిపుణుడు మాట్లాడే విధంగా మీ సంభాషణ శైలి గౌరవప్రదంగా మరియు మానవీయంగా ఉండాలి. ఎట్టి పరిస్థితుల్లోనూ మందుల మోతాదును (dosing) సూచించవద్దు మరియు వ్యక్తిగత వైద్య సలహా ఇవ్వవద్దు.";
+        } else {
+          systemPrompt =
+            t("chatSystemMessage") ||
+            "You are a helpful medical assistant. Respond in English. Do not prescribe specific dosage or give personal medical advice.";
         }
-      );
 
-      if (!res.ok) {
-        throw new Error("API request failed");
+        const groqKey = import.meta.env.VITE_GROQ_API_KEY;
+        if (!groqKey) throw new Error("Missing VITE_GROQ_API_KEY");
+
+        const res = await fetch(
+          "https://api.groq.com/openai/v1/chat/completions",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${groqKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model: "llama-3.3-70b-versatile",
+              messages: [
+                { role: "system", content: systemPrompt },
+                ...history,
+              ],
+            }),
+          }
+        );
+
+        if (!res.ok) throw new Error("API request failed");
+        const data = await res.json();
+        replyText =
+          data?.choices?.[0]?.message?.content ||
+          t("noResponse") ||
+          "No response";
       }
-
-      const data = await res.json();
 
       // Update user message status to sent
-      setMessages(prev => prev.map(msg =>
-        msg.id === userMessage.id ? { ...msg, status: "sent" } : msg
-      ));
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === userMessage.id ? { ...msg, status: "sent" } : msg
+        )
+      );
 
-      // Add assistant response
       const assistantMessage: Msg = {
         role: "assistant",
-        content: data?.choices?.[0]?.message?.content || t("noResponse") || "No response",
+        content: replyText || t("noResponse") || "No response",
         timestamp: new Date(),
         id: `assistant-${Date.now()}`,
         status: "sent",
       };
 
-      setMessages(prev => [...prev, assistantMessage]);
-
+      setMessages((prev) => [...prev, assistantMessage]);
     } catch (err) {
       console.error("FETCH ERROR:", err);
 

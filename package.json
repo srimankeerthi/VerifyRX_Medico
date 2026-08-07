@@ -1,6 +1,28 @@
 {
+  "name": "verifyrx",
+  "private": true,
+  "version": "1.0.0",
+  "description": "VerifyRX medicine authenticity \u2014 web, Supabase edge, SMS",
+  "scripts": {
+    "dev": "bash scripts/dev.sh",
+    "dev:web": "npm --prefix web run dev",
+    "dev:sms": "node server/index.js",
+    "dev:x402": "npm --prefix x402 run start",
+    "build": "npm --prefix web run build",
+    "deploy": "bash scripts/deploy.sh all",
+    "deploy:web": "bash scripts/deploy.sh web",
+    "deploy:functions": "bash scripts/deploy.sh functions",
+    "deploy:sms": "bash scripts/deploy.sh sms",
+    "db:repair": "bash scripts/apply-migrations.sh",
+    "postinstall": "npm --prefix web install --no-fund --no-audit",
+    "dev:api": "node server/index.js"
+  },
   "dependencies": {
+    "@algorandfoundation/algokit-utils": "^10.0.0-alpha.42",
     "@supabase/supabase-js": "^2.106.0",
+    "@x402/avm": "^2.21.0",
+    "@x402/core": "^2.21.0",
+    "@x402/fetch": "^2.21.0",
     "algosdk": "^3.6.0",
     "body-parser": "^2.2.2",
     "dotenv": "^17.4.2",

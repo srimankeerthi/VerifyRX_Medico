@@ -1,4 +1,4 @@
-import algosdk from "algosdk";
+import algosdk from "npm:algosdk@3";
 
 const DEFAULT_ALGOD_SERVER = "https://testnet-api.algonode.cloud";
 const NETWORK_NAME = "Algorand TestNet";
