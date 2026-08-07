@@ -1,4 +1,4 @@
-import { invokeQrIntel } from "@/lib/api";
+import { invokeQrIntel, invokeScan } from "@/lib/api";
 import { VerificationDashboard } from "@/components/VerificationDashboard";
 import { pushScanCache } from "@/lib/offlineCache";
 import { verifyQrOnClient } from "@/lib/qrClient";
@@ -95,14 +95,14 @@ export function ScanPage() {
         const seq = ++syncSeqRef.current;
         void (async () => {
           try {
-            const cloudRes = await invokeQrIntel(
-              {
-                qr_text: raw,
-                barcode: raw,
-                image: null,
-                client_extracted_text: null,
-                image_mime: null,
-              },
+            const request = {
+              qr_text: raw,
+              barcode: raw,
+              image: null,
+              client_extracted_text: null,
+              image_mime: null,
+            };
+            const cloudRes = await invokeQrIntel(request,
               { signal: cloudAbort.signal }
             );
             if (!mountedRef.current || syncSeqRef.current !== seq) return;
@@ -117,7 +117,20 @@ export function ScanPage() {
               return prev;
             });
 
-            setCloudResultId(sanitizedCloud.id);
+            // qr-intel enriches the display but returns a non-persisted ID. Use
+            // the existing scan function to obtain the real medicine row ID
+            // used by the full report endpoint.
+            try {
+              const persisted = await invokeScan(request);
+              if (mountedRef.current && syncSeqRef.current === seq) {
+                setCloudResultId(persisted.id);
+              }
+            } catch (persistError) {
+              console.error("Unable to persist scan for full report", persistError);
+              if (mountedRef.current && syncSeqRef.current === seq) {
+                setCloudResultId(null);
+              }
+            }
             setHint(t("verificationCompleteSynced"));
           } catch (e) {
             if (e instanceof DOMException && e.name === "AbortError") return;

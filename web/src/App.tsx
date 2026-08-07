@@ -97,6 +97,7 @@ import { ScanResult } from "./pages/ScanResult";
 import { ResultsPage } from "./pages/ResultsPage";
 import { ComparePage } from "./pages/ComparePage";
 import { ChatPage } from "./pages/ChatPage";
+import { SupplyChainTracker } from "./pages/SupplyChainTracker";
 
 export default function App() {
   return (
@@ -165,6 +166,15 @@ export default function App() {
           element={
             <ProtectedRoute>
               <ChatPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/supply-chain"
+          element={
+            <ProtectedRoute>
+              <SupplyChainTracker />
             </ProtectedRoute>
           }
         />

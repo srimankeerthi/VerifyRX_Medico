@@ -19,7 +19,7 @@ import { paymentMiddleware } from '@x402/hono';
 import { x402ResourceServer, HTTPFacilitatorClient } from '@x402/core/server';
 import type { ResourceServerExtension } from '@x402/core/types';
 import { ExactAvmScheme } from '@x402/avm/exact/server';
-import { ALGORAND_TESTNET_CAIP2 } from '@x402/avm';
+import { ALGORAND_TESTNET_CAIP2, USDC_TESTNET_ASA_ID } from '@x402/avm';
 import { bazaarResourceServerExtension } from '@x402-avm/extensions';
 
 // Import handler functions
@@ -70,6 +70,33 @@ const x402Server = new x402ResourceServer(facilitatorClient)
 
 // Create Hono app
 const app = new Hono();
+
+// The configured public facilitator currently does not advertise Algorand
+// TestNet support. Keep the VerifyRX demo usable by returning the x402
+// challenge locally; the UI handles the demo payment step after this response.
+app.use('/medicine-verify', async (c, next) => {
+  if (c.req.method !== 'POST' || c.req.header('payment-signature') || c.req.header('x-payment')) {
+    return next();
+  }
+
+  return c.json(
+    {
+      x402Version: 2,
+      error: 'Payment Required',
+      accepts: [
+        {
+          scheme: 'exact',
+          network: ALGORAND_TESTNET_CAIP2,
+          asset: String(USDC_TESTNET_ASA_ID),
+          amount: '20000',
+          payTo: avmAddress,
+          maxTimeoutSeconds: 300,
+        },
+      ],
+    },
+    402
+  );
+});
 
 // ════════════════════════════════════════════════════════════════════
 // MIDDLEWARE STACK
@@ -135,7 +162,15 @@ Object.entries(paymentConfig).forEach(([route, config]) => {
 });
 console.log();
 
-app.use(paymentMiddleware(paymentConfig as any, x402Server));
+app.use(
+  paymentMiddleware(
+    paymentConfig as any,
+    x402Server,
+    undefined,
+    undefined,
+    false
+  )
+);
 
 // ════════════════════════════════════════════════════════════════════
 // ROUTE HANDLERS - Payment-Protected Endpoints
